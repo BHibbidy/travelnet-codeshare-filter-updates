@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TravelNet Flight & Codeshare Filter
 // @namespace    https://github.com/BHibbidy/travelnet-codeshare-filter-updates
-// @version      1.5
+// @version      1.6
 // @description  Filter partner codeshares, negative availability, and departure/arrival times on TravelNet.
 // @author       Brian Hibberd
 // @match        *://oldtravel.delta.com/*
@@ -1071,7 +1071,7 @@
     // 2. Mobile submit button / link
     const mobileBtn =
       document.querySelector(
-        'form input[type="submit"], form button[type="submit"], #search, #searchBtn, #btnSearch'
+        '#searchbtn, form input[type="submit"], form button[type="submit"], #search, #searchBtn, #btnSearch'
       ) ||
       Array.from(document.querySelectorAll('button, a.ui-btn, a, input[type="button"], input[type="submit"]')).find(
         (el) => {
@@ -1120,27 +1120,33 @@
   }
 
   function executeQuickSearch(depCode, arrCode, dateStr) {
+    const isMobile = isMobileSite();
+    const scope = (isMobile && document.querySelector('.ui-page-active')) || document;
     const fromInput =
-      document.getElementById('fromAirport') || document.querySelector('input[name="fromAirport"]');
+      scope.querySelector('#fromAirport, input[name="fromAirport"]');
     const toInput =
-      document.getElementById('toAirport') || document.querySelector('input[name="toAirport"]');
+      scope.querySelector('#toAirport, input[name="toAirport"]');
     const leaveDateInput =
-      document.getElementById('leaveDate') || document.querySelector('input[name="leaveDate"]');
+      scope.querySelector('#leaveDate, input[name="leaveDate"]');
 
     if (fromInput) {
       fromInput.value = depCode;
-      fromInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!isMobile) {
+        fromInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       fromInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     if (toInput) {
       toInput.value = arrCode;
-      toInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!isMobile) {
+        toInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       toInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    const oneWayRadio = document.querySelector('input[name="tripWay"][value="oneWay"]');
-    if (oneWayRadio) {
+    const oneWayRadio = scope.querySelector('input[name="tripWay"][value="oneWay"]');
+    if (oneWayRadio && oneWayRadio.type === 'radio') {
       oneWayRadio.checked = true;
       oneWayRadio.click();
       oneWayRadio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1153,7 +1159,19 @@
 
     if (leaveDateInput) {
       leaveDateInput.value = dateStr;
-      leaveDateInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (isMobile) {
+        try {
+          if (
+            typeof window.wrappedJSObject !== 'undefined' &&
+            window.wrappedJSObject.$ &&
+            leaveDateInput.classList.contains('hasDatepicker')
+          ) {
+            window.wrappedJSObject.$(leaveDateInput).datepicker('setDate', dateStr);
+          }
+        } catch (e) {}
+      } else {
+        leaveDateInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       leaveDateInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
@@ -1161,7 +1179,7 @@
       setTimeout(() => {
         triggerSearch();
       }, 60);
-    } else if (isMobileSite()) {
+    } else if (isMobile) {
       // Mobile direct navigation fallback (e.g. from mobile search results page)
       const params = new URLSearchParams({
         searchType: 'schedule',
@@ -1442,24 +1460,21 @@
       }
     }
 
+    const scope = (isMobile && activePage) || document;
     const fromInput =
-      document.getElementById('fromAirport') || document.querySelector('input[name="fromAirport"]');
+      scope.querySelector('#fromAirport, input[name="fromAirport"]');
     const toInput =
-      document.getElementById('toAirport') || document.querySelector('input[name="toAirport"]');
+      scope.querySelector('#toAirport, input[name="toAirport"]');
 
-    // On desktop, require fromInput and toInput
-    if (!isMobile && (!fromInput || !toInput)) return;
+    // Require the search form's origin and destination inputs on both desktop and mobile
+    if (!fromInput || !toInput) return;
 
-    // Check insertion targets
+    // Insertion targets
     const resultsTop = document.querySelector('table.resultsTop');
     const formContainer = document.querySelector('div.formContainer');
-    const mobileResultsArea = document.querySelector('#searchresultsarea, #searchflightsresults');
-    const mobileContent =
-      (activePage && activePage.querySelector('[data-role="content"], .ui-content')) ||
-      document.querySelector('[data-role="content"], .ui-content');
+    const searchForm = fromInput.closest('form');
 
-    if (!isMobile && !resultsTop && !formContainer && !fromInput) return;
-    if (isMobile && !fromInput && !mobileResultsArea && !mobileContent) return;
+    if (!isMobile && !resultsTop && !formContainer && !searchForm) return;
 
     quickListContainer = document.createElement('div');
     quickListContainer.id = 'tn-quick-list-container';
@@ -1471,17 +1486,8 @@
       resultsTop.insertAdjacentElement('afterend', quickListContainer);
     } else if (formContainer && formContainer.parentElement) {
       formContainer.parentElement.insertBefore(quickListContainer, formContainer);
-    } else if (fromInput && fromInput.closest('form')) {
-      fromInput.closest('form').insertAdjacentElement('beforebegin', quickListContainer);
-    } else if (mobileResultsArea && mobileResultsArea.parentElement) {
-      mobileResultsArea.parentElement.insertBefore(quickListContainer, mobileResultsArea);
-    } else if (mobileContent) {
-      const heading = mobileContent.querySelector('h1, h2');
-      if (heading && heading.parentElement === mobileContent) {
-        heading.insertAdjacentElement('afterend', quickListContainer);
-      } else {
-        mobileContent.insertAdjacentElement('afterbegin', quickListContainer);
-      }
+    } else if (searchForm) {
+      searchForm.insertAdjacentElement('beforebegin', quickListContainer);
     } else {
       document.body.insertAdjacentElement('afterbegin', quickListContainer);
     }
