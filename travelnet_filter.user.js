@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TravelNet Flight & Codeshare Filter
 // @namespace    https://github.com/BHibbidy/travelnet-codeshare-filter-updates
-// @version      1.6
+// @version      1.7
 // @description  Filter partner codeshares, negative availability, and departure/arrival times on TravelNet.
 // @author       Brian Hibberd
 // @match        *://oldtravel.delta.com/*
@@ -15,7 +15,7 @@
   'use strict';
 
   // Inject TravelNet Filter CSS styles
-  const css = '/* TravelNet Filter Indicator & Controls */\n\n/* ── Floating Mobile Toggle Button & Badge ───────────────────────────────── */\n\n#tn-codeshare-container {\n  position: fixed !important;\n  bottom: 24px !important;\n  right: 20px !important;\n  z-index: 2147483647 !important; /* stay above page elements and modals */\n  display: flex !important;\n  flex-direction: column !important;\n  align-items: center !important;\n  gap: 6px !important;\n  user-select: none !important;\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;\n  pointer-events: none !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  border: none !important;\n  background: transparent !important;\n  width: 50px !important;\n  height: auto !important;\n  max-width: 50px !important;\n}\n\n/* Badge displayed above the toggle button on mobile */\n#tn-codeshare-badge {\n  display: none;\n  background-color: #2e7d32 !important;\n  color: #ffffff !important;\n  font-size: 11px !important;\n  font-weight: 700 !important;\n  line-height: 1 !important;\n  padding: 4px 9px !important;\n  border-radius: 12px !important;\n  white-space: nowrap !important;\n  letter-spacing: 0.3px !important;\n  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;\n  pointer-events: none !important;\n  animation: tnBadgeFadeIn 0.2s ease-out !important;\n}\n\n@keyframes tnBadgeFadeIn {\n  from {\n    opacity: 0;\n    transform: translateY(4px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n/* Circular floating toggle button with filter funnel icon */\n#tn-codeshare-toggle {\n  width: 50px !important;\n  height: 50px !important;\n  min-width: 50px !important;\n  max-width: 50px !important;\n  min-height: 50px !important;\n  max-height: 50px !important;\n  box-sizing: border-box !important;\n  padding: 0 !important;\n  margin: 0 !important;\n  border: none !important;\n  border-radius: 50% !important;\n  cursor: pointer !important;\n  pointer-events: auto !important;\n  background-color: #6b7280 !important; /* Gray when no filter is applied */\n  color: #ffffff !important;\n  display: flex !important;\n  align-items: center !important;\n  justify-content: center !important;\n  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important;\n  transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important;\n  touch-action: manipulation !important;\n  -webkit-tap-highlight-color: transparent !important;\n  overflow: hidden !important;\n  flex-shrink: 0 !important;\n}\n\n/* Green when any filter is active */\n#tn-codeshare-toggle.active {\n  background-color: #2e7d32 !important;\n}\n\n#tn-codeshare-toggle:hover {\n  transform: scale(1.08);\n}\n\n#tn-codeshare-toggle:active {\n  transform: scale(0.94);\n}\n\n#tn-codeshare-toggle svg {\n  width: 24px !important;\n  height: 24px !important;\n  min-width: 24px !important;\n  max-width: 24px !important;\n  min-height: 24px !important;\n  max-height: 24px !important;\n  box-sizing: border-box !important;\n  display: block !important;\n  pointer-events: none !important;\n  margin: auto !important;\n  padding: 0 !important;\n  stroke: #ffffff !important;\n  fill: none !important;\n  flex-shrink: 0 !important;\n}\n\n/* ── Inline Desktop Filter Bar ────────────────────────────────────────────── */\n\n#tn-filter-bar {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  background: transparent;\n  border: none;\n  padding: 4px 0 6px 0;\n  margin: 4px 0 6px 0;\n  box-sizing: border-box;\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;\n  font-size: 12px;\n  color: #333333;\n}\n\n.tn-filter-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 12px;\n}\n\n#tn-filter-bar .tn-filter-title {\n  font-weight: 700;\n  color: #0b2341;\n  text-transform: uppercase;\n  font-size: 11px;\n  letter-spacing: 0.5px;\n  margin-bottom: 2px;\n}\n\n#tn-filter-bar .tn-filter-option {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  cursor: pointer;\n  user-select: none;\n  font-size: 12px;\n  color: #222222;\n}\n\n#tn-filter-bar .tn-filter-label-fixed {\n  min-width: 95px;\n}\n\n#tn-filter-bar .tn-filter-option input[type="checkbox"] {\n  cursor: pointer;\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  accent-color: #003366;\n}\n\n#tn-filter-bar .tn-filter-badge {\n  display: inline-block;\n  background-color: #2e7d32;\n  color: #ffffff;\n  font-size: 10px;\n  font-weight: 700;\n  padding: 1px 7px;\n  border-radius: 10px;\n  line-height: 1.3;\n  letter-spacing: 0.2px;\n}\n\n/* ── Dual-Range Sliders for Departure & Arrival Times ─────────────────────── */\n\n.tn-time-display {\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;\n  font-size: 11px;\n  font-weight: 600;\n  color: #1a1a1a;\n  min-width: 135px;\n  white-space: nowrap;\n}\n\n.tn-slider-wrapper {\n  position: relative;\n  width: 240px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n}\n\n.tn-slider-track-bg {\n  position: absolute;\n  left: 0;\n  right: 0;\n  height: 4px;\n  background-color: #cbd5e1;\n  border-radius: 2px;\n  pointer-events: none;\n}\n\n.tn-slider-track-highlight {\n  position: absolute;\n  height: 4px;\n  background-color: #003366;\n  border-radius: 2px;\n  pointer-events: none;\n}\n\n.tn-slider-wrapper input[type="range"] {\n  position: absolute;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  margin: 0;\n  padding: 0;\n  pointer-events: none;\n  -webkit-appearance: none;\n  appearance: none;\n  background: transparent;\n  border: none;\n  outline: none;\n  z-index: 2;\n}\n\n/* Firefox thumb styling */\n.tn-slider-wrapper input[type="range"]::-moz-range-thumb {\n  pointer-events: auto;\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  background-color: #003366;\n  border: 2px solid #ffffff;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);\n  cursor: grab;\n  transition: transform 0.1s ease;\n}\n\n.tn-slider-wrapper input[type="range"]::-moz-range-thumb:hover {\n  transform: scale(1.2);\n}\n\n.tn-slider-wrapper input[type="range"]::-moz-range-thumb:active {\n  cursor: grabbing;\n  background-color: #0b2341;\n}\n\n.tn-slider-wrapper input[type="range"]::-moz-range-track {\n  background: transparent;\n  border: none;\n}\n\n/* WebKit thumb styling (Chrome / Safari / Edge) */\n.tn-slider-wrapper input[type="range"]::-webkit-slider-thumb {\n  pointer-events: auto;\n  -webkit-appearance: none;\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  background-color: #003366;\n  border: 2px solid #ffffff;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);\n  cursor: grab;\n  transition: transform 0.1s ease;\n}\n\n.tn-slider-wrapper input[type="range"]::-webkit-slider-thumb:hover {\n  transform: scale(1.2);\n}\n\n.tn-slider-wrapper input[type="range"]::-webkit-slider-thumb:active {\n  cursor: grabbing;\n  background-color: #0b2341;\n}\n\n/* ── Mobile Popup Modal ──────────────────────────────────────────────────── */\n\n#tn-filter-bar.tn-mobile-modal {\n  position: fixed !important;\n  bottom: 84px !important;\n  right: 16px !important;\n  width: 320px !important;\n  max-width: calc(100vw - 32px) !important;\n  max-height: calc(100vh - 120px) !important;\n  box-sizing: border-box !important;\n  overflow-y: auto !important;\n  background: #ffffff !important;\n  background-color: #ffffff !important;\n  border: 1px solid #d1d5db !important;\n  border-radius: 12px !important;\n  padding: 14px 16px !important;\n  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35) !important;\n  z-index: 2147483646 !important; /* below floating toggle button (2147483647) */\n  pointer-events: auto !important;\n  gap: 10px !important;\n  animation: tnModalFadeIn 0.18s ease-out !important;\n}\n\n@keyframes tnModalFadeIn {\n  from {\n    opacity: 0;\n    transform: translateY(6px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n#tn-filter-bar.tn-mobile-modal .tn-slider-wrapper {\n  width: 100% !important;\n  max-width: 200px !important;\n}\n\n#tn-filter-bar input[type="checkbox"] {\n  display: inline-block !important;\n  visibility: visible !important;\n  opacity: 1 !important;\n  position: static !important;\n  cursor: pointer !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  width: 15px !important;\n  height: 15px !important;\n  min-width: 15px !important;\n  min-height: 15px !important;\n  accent-color: #003366 !important;\n  clip: auto !important;\n  -webkit-appearance: checkbox !important;\n  appearance: checkbox !important;\n}\n\n/* ── Quick List (Desktop Search Shortcut) ─────────────────────────────────── */\n\n#tn-quick-list-container {\n  display: block;\n  margin: 6px 0 10px 0;\n  padding: 0;\n  font-family: Arial, Helvetica, sans-serif;\n  box-sizing: border-box;\n  clear: both;\n}\n\n.tn-quick-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-bottom: 6px;\n}\n\n.tn-quick-row-label {\n  display: inline-block;\n  min-width: 76px;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  color: #333333;\n  user-select: none;\n}\n\n.tn-quick-buttons-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-bottom: 5px;\n}\n\n.tn-quick-btn {\n  display: inline-flex !important;\n  align-items: center !important;\n  justify-content: center !important;\n  background-color: #ba1c21 !important; /* Delta Red matching Search & Clear All */\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif !important;\n  font-size: 11px !important;\n  font-weight: bold !important;\n  padding: 4px 14px !important;\n  border: 1px solid #991419 !important;\n  border-radius: 3px !important;\n  cursor: pointer !important;\n  text-decoration: none !important;\n  line-height: 1.4 !important;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15) !important;\n  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease !important;\n  user-select: none !important;\n  -webkit-appearance: none !important;\n  appearance: none !important;\n  width: auto !important;\n  margin: 0 !important;\n}\n\n.tn-quick-btn:hover {\n  background-color: #991419 !important;\n  color: #ffffff !important;\n  text-decoration: none !important;\n}\n\n.tn-quick-btn:active {\n  background-color: #7a1014 !important;\n  transform: translateY(1px) !important;\n}\n\n/* Tomorrow button variant: white background with red text */\n.tn-quick-btn-tomorrow {\n  background-color: #ffffff !important;\n  color: #ba1c21 !important;\n  border: 1px solid #ba1c21 !important;\n}\n\n.tn-quick-btn-tomorrow:hover {\n  background-color: #fdf2f2 !important;\n  color: #991419 !important;\n  border-color: #991419 !important;\n}\n\n.tn-quick-btn-tomorrow:active {\n  background-color: #fae4e5 !important;\n  transform: translateY(1px) !important;\n}\n\n.tn-quick-link-row {\n  margin: 3px 0;\n  font-size: 11px;\n}\n\n.tn-quick-link {\n  color: #003366 !important;\n  font-size: 11px;\n  font-family: Arial, Helvetica, sans-serif;\n  text-decoration: underline !important;\n  cursor: pointer;\n  background: none;\n  border: none;\n  padding: 0;\n  font-weight: 600;\n}\n\n.tn-quick-link:hover {\n  color: #ba1c21 !important;\n}\n\n.tn-quick-form-card {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  margin-top: 6px;\n  padding: 6px 12px;\n  background-color: #f4f4f4;\n  border: 1px solid #cccccc;\n  border-radius: 4px;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);\n  font-size: 12px;\n  font-family: Arial, Helvetica, sans-serif;\n  flex-wrap: wrap;\n}\n\n.tn-quick-form-card label {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-weight: bold;\n  color: #333333;\n}\n\n.tn-quick-form-card input.inputTextCaps {\n  width: 44px;\n  padding: 2px 4px;\n  text-align: center;\n  font-weight: bold;\n  font-size: 12px;\n  text-transform: uppercase;\n  border: 1px solid #7f9db9;\n}\n\n.tn-quick-form-card input.inputTextCaps:focus {\n  outline: none;\n  border-color: #ba1c21;\n  box-shadow: 0 0 3px rgba(186, 28, 33, 0.5);\n}\n\n.tn-quick-btn-save {\n  background-color: #2e7d32;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  padding: 3px 10px;\n  border: 1px solid #1b5e20;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-save:hover {\n  background-color: #1b5e20;\n}\n\n.tn-quick-btn-delete {\n  background-color: #c62828;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  padding: 3px 10px;\n  border: 1px solid #b71c1c;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-delete:hover {\n  background-color: #b71c1c;\n}\n\n.tn-quick-btn-cancel {\n  background-color: #757575;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: normal;\n  padding: 3px 10px;\n  border: 1px solid #616161;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-cancel:hover {\n  background-color: #616161;\n}\n\n.tn-quick-error-msg {\n  color: #d32f2f;\n  font-size: 11px;\n  font-weight: bold;\n  margin-left: 6px;\n}\n\n/* ── Mobile-Specific Quick List Styling ──────────────────────────────────── */\n\n#tn-quick-list-container.tn-quick-mobile {\n  margin: 10px 0 14px 0 !important;\n  padding: 10px 12px !important;\n  background-color: #ffffff !important;\n  border: 1px solid #d1d5db !important;\n  border-radius: 8px !important;\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;\n  box-sizing: border-box !important;\n  width: 100% !important;\n  clear: both !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-row {\n  display: flex !important;\n  align-items: center !important;\n  flex-wrap: wrap !important;\n  gap: 8px !important;\n  margin-bottom: 8px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-row-label {\n  min-width: 68px !important;\n  font-size: 12px !important;\n  font-weight: 700 !important;\n  color: #1f2937 !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn {\n  padding: 6px 12px !important;\n  font-size: 12px !important;\n  border-radius: 4px !important;\n  min-height: 32px !important;\n  touch-action: manipulation !important;\n  flex: 0 1 auto !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-link-row {\n  margin-top: 4px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-link {\n  font-size: 12px !important;\n  padding: 4px 0 !important;\n  display: inline-block !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card {\n  width: 100% !important;\n  box-sizing: border-box !important;\n  padding: 10px !important;\n  gap: 10px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card label {\n  font-size: 13px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card input.inputTextCaps {\n  width: 52px !important;\n  height: 28px !important;\n  font-size: 13px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-save,\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-delete,\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-cancel {\n  padding: 6px 12px !important;\n  font-size: 12px !important;\n  min-height: 30px !important;\n}\n';
+  const css = "/* TravelNet Filter Indicator & Controls */\n\n/* \u2500\u2500 Floating Mobile Toggle Button & Badge \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#tn-codeshare-container {\n  position: fixed !important;\n  bottom: 24px !important;\n  right: 20px !important;\n  z-index: 2147483647 !important; /* stay above page elements and modals */\n  display: flex !important;\n  flex-direction: column !important;\n  align-items: center !important;\n  gap: 6px !important;\n  user-select: none !important;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif !important;\n  pointer-events: none !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  border: none !important;\n  background: transparent !important;\n  width: 50px !important;\n  height: auto !important;\n  max-width: 50px !important;\n}\n\n/* Badge displayed above the toggle button on mobile */\n#tn-codeshare-badge {\n  display: none;\n  background-color: #2e7d32 !important;\n  color: #ffffff !important;\n  font-size: 11px !important;\n  font-weight: 700 !important;\n  line-height: 1 !important;\n  padding: 4px 9px !important;\n  border-radius: 12px !important;\n  white-space: nowrap !important;\n  letter-spacing: 0.3px !important;\n  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;\n  pointer-events: none !important;\n  animation: tnBadgeFadeIn 0.2s ease-out !important;\n}\n\n@keyframes tnBadgeFadeIn {\n  from {\n    opacity: 0;\n    transform: translateY(4px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n/* Circular floating toggle button with filter funnel icon */\n#tn-codeshare-toggle {\n  width: 50px !important;\n  height: 50px !important;\n  min-width: 50px !important;\n  max-width: 50px !important;\n  min-height: 50px !important;\n  max-height: 50px !important;\n  box-sizing: border-box !important;\n  padding: 0 !important;\n  margin: 0 !important;\n  border: none !important;\n  border-radius: 50% !important;\n  cursor: pointer !important;\n  pointer-events: auto !important;\n  background-color: #6b7280 !important; /* Gray when no filter is applied */\n  color: #ffffff !important;\n  display: flex !important;\n  align-items: center !important;\n  justify-content: center !important;\n  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35) !important;\n  transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important;\n  touch-action: manipulation !important;\n  -webkit-tap-highlight-color: transparent !important;\n  overflow: hidden !important;\n  flex-shrink: 0 !important;\n}\n\n/* Green when any filter is active */\n#tn-codeshare-toggle.active {\n  background-color: #2e7d32 !important;\n}\n\n#tn-codeshare-toggle:hover {\n  transform: scale(1.08);\n}\n\n#tn-codeshare-toggle:active {\n  transform: scale(0.94);\n}\n\n#tn-codeshare-toggle svg {\n  width: 24px !important;\n  height: 24px !important;\n  min-width: 24px !important;\n  max-width: 24px !important;\n  min-height: 24px !important;\n  max-height: 24px !important;\n  box-sizing: border-box !important;\n  display: block !important;\n  pointer-events: none !important;\n  margin: auto !important;\n  padding: 0 !important;\n  stroke: #ffffff !important;\n  fill: none !important;\n  flex-shrink: 0 !important;\n}\n\n/* \u2500\u2500 Inline Desktop Filter Bar \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#tn-filter-bar {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  background: transparent;\n  border: none;\n  padding: 4px 0 6px 0;\n  margin: 4px 0 6px 0;\n  box-sizing: border-box;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n  font-size: 12px;\n  color: #333333;\n}\n\n.tn-filter-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 12px;\n}\n\n#tn-filter-bar .tn-filter-title {\n  font-weight: 700;\n  color: #0b2341;\n  text-transform: uppercase;\n  font-size: 11px;\n  letter-spacing: 0.5px;\n  margin-bottom: 2px;\n}\n\n#tn-filter-bar .tn-filter-option {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  cursor: pointer;\n  user-select: none;\n  font-size: 12px;\n  color: #222222;\n}\n\n#tn-filter-bar .tn-filter-label-fixed {\n  min-width: 95px;\n}\n\n#tn-filter-bar .tn-filter-option input[type=\"checkbox\"] {\n  cursor: pointer;\n  margin: 0;\n  width: 14px;\n  height: 14px;\n  accent-color: #003366;\n}\n\n#tn-filter-bar .tn-filter-badge {\n  display: inline-block;\n  background-color: #2e7d32;\n  color: #ffffff;\n  font-size: 10px;\n  font-weight: 700;\n  padding: 1px 7px;\n  border-radius: 10px;\n  line-height: 1.3;\n  letter-spacing: 0.2px;\n}\n\n/* \u2500\u2500 Dual-Range Sliders for Departure & Arrival Times \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n.tn-time-display {\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, monospace;\n  font-size: 11px;\n  font-weight: 600;\n  color: #1a1a1a;\n  min-width: 135px;\n  white-space: nowrap;\n}\n\n.tn-slider-wrapper {\n  position: relative;\n  width: 240px;\n  height: 20px;\n  display: inline-flex;\n  align-items: center;\n}\n\n.tn-slider-track-bg {\n  position: absolute;\n  left: 0;\n  right: 0;\n  height: 4px;\n  background-color: #cbd5e1;\n  border-radius: 2px;\n  pointer-events: none;\n}\n\n.tn-slider-track-highlight {\n  position: absolute;\n  height: 4px;\n  background-color: #003366;\n  border-radius: 2px;\n  pointer-events: none;\n}\n\n.tn-slider-wrapper input[type=\"range\"] {\n  position: absolute;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  margin: 0;\n  padding: 0;\n  pointer-events: none;\n  -webkit-appearance: none;\n  appearance: none;\n  background: transparent;\n  border: none;\n  outline: none;\n  z-index: 2;\n}\n\n/* Firefox thumb styling */\n.tn-slider-wrapper input[type=\"range\"]::-moz-range-thumb {\n  pointer-events: auto;\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  background-color: #003366;\n  border: 2px solid #ffffff;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);\n  cursor: grab;\n  transition: transform 0.1s ease;\n}\n\n.tn-slider-wrapper input[type=\"range\"]::-moz-range-thumb:hover {\n  transform: scale(1.2);\n}\n\n.tn-slider-wrapper input[type=\"range\"]::-moz-range-thumb:active {\n  cursor: grabbing;\n  background-color: #0b2341;\n}\n\n.tn-slider-wrapper input[type=\"range\"]::-moz-range-track {\n  background: transparent;\n  border: none;\n}\n\n/* WebKit thumb styling (Chrome / Safari / Edge) */\n.tn-slider-wrapper input[type=\"range\"]::-webkit-slider-thumb {\n  pointer-events: auto;\n  -webkit-appearance: none;\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  background-color: #003366;\n  border: 2px solid #ffffff;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);\n  cursor: grab;\n  transition: transform 0.1s ease;\n}\n\n.tn-slider-wrapper input[type=\"range\"]::-webkit-slider-thumb:hover {\n  transform: scale(1.2);\n}\n\n.tn-slider-wrapper input[type=\"range\"]::-webkit-slider-thumb:active {\n  cursor: grabbing;\n  background-color: #0b2341;\n}\n\n/* \u2500\u2500 Mobile Popup Modal \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#tn-filter-bar.tn-mobile-modal {\n  position: fixed !important;\n  bottom: 84px !important;\n  right: 16px !important;\n  width: 320px !important;\n  max-width: calc(100vw - 32px) !important;\n  max-height: calc(100vh - 120px) !important;\n  box-sizing: border-box !important;\n  overflow-y: auto !important;\n  background: #ffffff !important;\n  background-color: #ffffff !important;\n  border: 1px solid #d1d5db !important;\n  border-radius: 12px !important;\n  padding: 14px 16px !important;\n  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35) !important;\n  z-index: 2147483646 !important; /* below floating toggle button (2147483647) */\n  pointer-events: auto !important;\n  gap: 10px !important;\n  animation: tnModalFadeIn 0.18s ease-out !important;\n}\n\n@keyframes tnModalFadeIn {\n  from {\n    opacity: 0;\n    transform: translateY(6px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n#tn-filter-bar.tn-mobile-modal .tn-slider-wrapper {\n  width: 100% !important;\n  max-width: 200px !important;\n}\n\n#tn-filter-bar input[type=\"checkbox\"] {\n  display: inline-block !important;\n  visibility: visible !important;\n  opacity: 1 !important;\n  position: static !important;\n  cursor: pointer !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  width: 15px !important;\n  height: 15px !important;\n  min-width: 15px !important;\n  min-height: 15px !important;\n  accent-color: #003366 !important;\n  clip: auto !important;\n  -webkit-appearance: checkbox !important;\n  appearance: checkbox !important;\n}\n\n/* \u2500\u2500 Quick List (Desktop Search Shortcut) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#tn-quick-list-container {\n  display: block;\n  margin: 6px 0 10px 0;\n  padding: 0;\n  font-family: Arial, Helvetica, sans-serif;\n  box-sizing: border-box;\n  clear: both;\n}\n\n.tn-quick-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-bottom: 6px;\n}\n\n.tn-quick-row-label {\n  display: inline-block;\n  min-width: 76px;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  color: #333333;\n  user-select: none;\n}\n\n.tn-quick-buttons-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-bottom: 5px;\n}\n\n.tn-quick-btn {\n  display: inline-flex !important;\n  align-items: center !important;\n  justify-content: center !important;\n  background-color: #ba1c21 !important; /* Delta Red matching Search & Clear All */\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif !important;\n  font-size: 11px !important;\n  font-weight: bold !important;\n  padding: 4px 14px !important;\n  border: 1px solid #991419 !important;\n  border-radius: 3px !important;\n  cursor: pointer !important;\n  text-decoration: none !important;\n  line-height: 1.4 !important;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15) !important;\n  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease !important;\n  user-select: none !important;\n  -webkit-appearance: none !important;\n  appearance: none !important;\n  width: auto !important;\n  margin: 0 !important;\n}\n\n.tn-quick-btn:hover {\n  background-color: #991419 !important;\n  color: #ffffff !important;\n  text-decoration: none !important;\n}\n\n.tn-quick-btn:active {\n  background-color: #7a1014 !important;\n  transform: translateY(1px) !important;\n}\n\n/* Tomorrow button variant: white background with red text */\n.tn-quick-btn-tomorrow {\n  background-color: #ffffff !important;\n  color: #ba1c21 !important;\n  border: 1px solid #ba1c21 !important;\n}\n\n.tn-quick-btn-tomorrow:hover {\n  background-color: #fdf2f2 !important;\n  color: #991419 !important;\n  border-color: #991419 !important;\n}\n\n.tn-quick-btn-tomorrow:active {\n  background-color: #fae4e5 !important;\n  transform: translateY(1px) !important;\n}\n\n.tn-quick-link-row {\n  margin: 3px 0;\n  font-size: 11px;\n}\n\n.tn-quick-link {\n  color: #003366 !important;\n  font-size: 11px;\n  font-family: Arial, Helvetica, sans-serif;\n  text-decoration: underline !important;\n  cursor: pointer;\n  background: none;\n  border: none;\n  padding: 0;\n  font-weight: 600;\n}\n\n.tn-quick-link:hover {\n  color: #ba1c21 !important;\n}\n\n.tn-quick-form-card {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  margin-top: 6px;\n  padding: 6px 12px;\n  background-color: #f4f4f4;\n  border: 1px solid #cccccc;\n  border-radius: 4px;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);\n  font-size: 12px;\n  font-family: Arial, Helvetica, sans-serif;\n  flex-wrap: wrap;\n}\n\n.tn-quick-form-card label {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  font-weight: bold;\n  color: #333333;\n}\n\n.tn-quick-form-card input.inputTextCaps {\n  width: 44px;\n  padding: 2px 4px;\n  text-align: center;\n  font-weight: bold;\n  font-size: 12px;\n  text-transform: uppercase;\n  border: 1px solid #7f9db9;\n}\n\n.tn-quick-form-card input.inputTextCaps:focus {\n  outline: none;\n  border-color: #ba1c21;\n  box-shadow: 0 0 3px rgba(186, 28, 33, 0.5);\n}\n\n.tn-quick-btn-save {\n  background-color: #2e7d32;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  padding: 3px 10px;\n  border: 1px solid #1b5e20;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-save:hover {\n  background-color: #1b5e20;\n}\n\n.tn-quick-btn-delete {\n  background-color: #c62828;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: bold;\n  padding: 3px 10px;\n  border: 1px solid #b71c1c;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-delete:hover {\n  background-color: #b71c1c;\n}\n\n.tn-quick-btn-cancel {\n  background-color: #757575;\n  color: #ffffff !important;\n  font-family: Arial, Helvetica, sans-serif;\n  font-size: 11px;\n  font-weight: normal;\n  padding: 3px 10px;\n  border: 1px solid #616161;\n  border-radius: 3px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.tn-quick-btn-cancel:hover {\n  background-color: #616161;\n}\n\n.tn-quick-error-msg {\n  color: #d32f2f;\n  font-size: 11px;\n  font-weight: bold;\n  margin-left: 6px;\n}\n\n/* \u2500\u2500 Mobile-Specific Quick List Styling \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#tn-quick-list-container.tn-quick-mobile {\n  margin: 10px 0 14px 0 !important;\n  padding: 10px 12px !important;\n  background-color: #ffffff !important;\n  border: 1px solid #d1d5db !important;\n  border-radius: 8px !important;\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;\n  box-sizing: border-box !important;\n  width: 100% !important;\n  clear: both !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-row {\n  display: flex !important;\n  align-items: center !important;\n  flex-wrap: wrap !important;\n  gap: 8px !important;\n  margin-bottom: 8px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-row-label {\n  min-width: 68px !important;\n  font-size: 12px !important;\n  font-weight: 700 !important;\n  color: #1f2937 !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn {\n  padding: 6px 12px !important;\n  font-size: 12px !important;\n  border-radius: 4px !important;\n  min-height: 32px !important;\n  touch-action: manipulation !important;\n  flex: 0 1 auto !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-link-row {\n  margin-top: 4px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-link {\n  font-size: 12px !important;\n  padding: 4px 0 !important;\n  display: inline-block !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card {\n  width: 100% !important;\n  box-sizing: border-box !important;\n  padding: 10px !important;\n  gap: 10px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card label {\n  font-size: 13px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-form-card input.inputTextCaps {\n  width: 52px !important;\n  height: 28px !important;\n  font-size: 13px !important;\n}\n\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-save,\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-delete,\n#tn-quick-list-container.tn-quick-mobile .tn-quick-btn-cancel {\n  padding: 6px 12px !important;\n  font-size: 12px !important;\n  min-height: 30px !important;\n}\n\n/* \u2500\u2500 Desktop Sortable Table Headers & Table Width \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n#results {\n  width: fit-content !important;\n  max-width: none !important;\n}\n\n#results table.resultsTop,\n#results table.resultsBar {\n  width: 100% !important;\n  max-width: none !important;\n}\n\n#searchTableScrollFixed {\n  width: fit-content !important;\n  max-width: none !important;\n}\n\n#flightsOut,\n#flightsIn {\n  width: auto !important;\n}\n\nth.tn-sortable-th {\n  cursor: pointer !important;\n  user-select: none !important;\n  color: #003366 !important;\n  text-decoration: underline dotted rgba(0, 51, 102, 0.45) !important;\n  text-underline-offset: 2px !important;\n  transition: background-color 0.15s ease, color 0.15s ease !important;\n  white-space: normal !important;\n}\n\nth.tn-sortable-th:hover {\n  background-color: #dce8f5 !important;\n  color: #ba1c21 !important;\n  text-decoration-color: #ba1c21 !important;\n}\n\nth.tn-sortable-th.tn-sort-active {\n  background-color: #cfe0f3 !important;\n  color: #002244 !important;\n  text-decoration: none !important;\n}\n\n.tn-sort-indicator {\n  display: inline-block !important;\n  margin-left: 3px !important;\n  font-size: 9px !important;\n  line-height: 1 !important;\n  vertical-align: middle !important;\n  opacity: 0.55 !important;\n  text-decoration: none !important;\n}\n\nth.tn-sortable-th:hover .tn-sort-indicator {\n  opacity: 0.9 !important;\n}\n\nth.tn-sortable-th.tn-sort-active .tn-sort-indicator {\n  opacity: 1 !important;\n  color: #ba1c21 !important;\n}\n\n/* \u2500\u2500 Mobile Sortable Table Headers \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n\n.tn-mobile-sort-btn {\n  display: inline-block !important;\n  cursor: pointer !important;\n  user-select: none !important;\n  color: #003366 !important;\n  text-decoration: underline dotted rgba(0, 51, 102, 0.5) !important;\n  text-underline-offset: 2px !important;\n  padding: 2px 4px !important;\n  border-radius: 3px !important;\n  touch-action: manipulation !important;\n  -webkit-tap-highlight-color: transparent !important;\n  transition: background-color 0.15s ease, color 0.15s ease !important;\n}\n\n.tn-mobile-sort-btn.tn-sort-active {\n  background-color: #cfe0f3 !important;\n  color: #002244 !important;\n  text-decoration: none !important;\n}\n\n.tn-mobile-sort-btn.tn-sort-active .tn-sort-indicator {\n  opacity: 1 !important;\n  color: #ba1c21 !important;\n}\n\n.tn-mobile-sort-sep {\n  color: #555555 !important;\n  font-weight: normal !important;\n  user-select: none !important;\n}\n";
   const style = document.createElement('style');
   style.id = 'travelnet-filter-styles';
   style.textContent = css;
@@ -73,6 +73,12 @@
   // Items: { rows: Array<HTMLTableRowElement>, isPartnerCodeshare: boolean, isAllNegativeAvail: boolean, depMinutes: number|null, arrMinutes: number|null }
   let desktopGroups = [];
   let mobileGroups = [];
+
+  // Desktop sort state per <table>: { key: string|null, dir: 'asc'|'desc'|null }
+  const desktopSortStates = new WeakMap();
+  const desktopColumnMaps = new WeakMap();
+  const mobileSortStates = new WeakMap();
+  let observerInstance = null;
 
   // Floating codeshare indicator DOM elements (Mobile only)
   let containerEl = null;
@@ -133,6 +139,41 @@
     return `${h}:${mStr} ${period}`;
   }
 
+  const MONTH_INDEX_MAP = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+  };
+
+  /**
+   * Parse a "DDMon" date string (e.g. "10Sep") into { day, month }.
+   */
+  function parseDayMonth(dateStr) {
+    if (!dateStr) return null;
+    const match = dateStr.trim().match(/^(\d{1,2})\s*([A-Za-z]{3})$/);
+    if (!match) return null;
+    const day = parseInt(match[1], 10);
+    const month = MONTH_INDEX_MAP[match[2].toLowerCase()];
+    if (month === undefined || Number.isNaN(day)) return null;
+    return { day, month };
+  }
+
+  /**
+   * Parse a "DDMon" date and "HH:MM(AM|PM)" time into a sortable UTC timestamp (ms).
+   * Handles year rollover (e.g. Dec -> Jan) relative to baseMonth/baseYear.
+   */
+  function parseDateTimeToTimestamp(dateStr, timeStr, baseMonth, baseYear) {
+    const dm = parseDayMonth(dateStr);
+    const mins = parseTimeToMinutes(timeStr);
+    if (!dm && mins === null) return null;
+    if (!dm) return mins;
+    let year = baseYear;
+    if (baseMonth !== null) {
+      if (dm.month < baseMonth - 6) year += 1;
+      else if (dm.month > baseMonth + 6) year -= 1;
+    }
+    return Date.UTC(year, dm.month, dm.day, 0, mins !== null ? mins : 0);
+  }
+
   // ── Desktop detection helpers ─────────────────────────────────────────────
 
   function isDesktopCodeshare(tr) {
@@ -187,10 +228,108 @@
     return hasRadio || text.length > 0;
   }
 
+  const SORTABLE_HEADER_DEFS = {
+    'Departure': { key: 'departure', type: 'datetime', label: 'Departure' },
+    'Arrival': { key: 'arrival', type: 'datetime', label: 'Arrival' },
+    'A/C': { key: 'ac', type: 'string', label: 'A/C' },
+    'Delta One': { key: 'deltaOne', type: 'cabin', label: 'Delta One' },
+    'First Class': { key: 'firstClass', type: 'cabin', label: 'First Class' },
+    'Premium Select': { key: 'premiumSelect', type: 'cabin', label: 'Premium Select' },
+    'Comfort+': { key: 'comfortPlus', type: 'cabin', label: 'Comfort+' },
+    'Main Cabin': { key: 'mainCabin', type: 'cabin', label: 'Main Cabin' },
+    'Total Avail': { key: 'totalAvail', type: 'number', label: 'Total Avail' }
+  };
+
+  /**
+   * Build a map of sortable header columns and their exact <td> column indices from <thead>.
+   */
+  function getDesktopColumnMap(table) {
+    const headerRows = Array.from(table.querySelectorAll('thead tr'));
+    const occupied = [];
+    const cols = {};
+
+    for (let r = 0; r < headerRows.length; r++) {
+      if (!occupied[r]) occupied[r] = [];
+      let c = 0;
+      const ths = Array.from(headerRows[r].children).filter((el) => el.tagName === 'TH');
+      for (const th of ths) {
+        while (occupied[r][c]) c++;
+        const rowspan = parseInt(th.getAttribute('rowspan') || '1', 10);
+        const colspan = parseInt(th.getAttribute('colspan') || '1', 10);
+
+        for (let dr = 0; dr < rowspan; dr++) {
+          if (!occupied[r + dr]) occupied[r + dr] = [];
+          for (let dc = 0; dc < colspan; dc++) {
+            occupied[r + dr][c + dc] = true;
+          }
+        }
+
+        // Strip any existing indicator text before matching header title
+        const rawText = Array.from(th.childNodes)
+          .filter((n) => n.nodeType === Node.TEXT_NODE || !(n.classList && n.classList.contains('tn-sort-indicator')))
+          .map((n) => n.textContent || '')
+          .join('')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const def = SORTABLE_HEADER_DEFS[rawText];
+        if (def) {
+          cols[def.key] = {
+            key: def.key,
+            type: def.type,
+            label: def.label,
+            th,
+            colIdx: c,
+            colspan
+          };
+        }
+        c += colspan;
+      }
+    }
+
+    return cols;
+  }
+
+  /**
+   * Parse the number to the left of '/' in a cabin cell (e.g. "1/2(12)" -> 1, "-" -> null).
+   */
+  function parseCabinLeftNumber(text) {
+    if (!text) return null;
+    const match = text.trim().match(/^(-?\d+)\s*\//);
+    return match ? parseInt(match[1], 10) : null;
+  }
+
+  /**
+   * Parse an integer from a Total Avail cell (e.g. "21" -> 21, "-3" -> -3).
+   */
+  function parseTotalAvailNumber(text) {
+    if (!text) return null;
+    const match = text.trim().match(/^-?\d+/);
+    return match ? parseInt(match[0], 10) : null;
+  }
+
+  /**
+   * Collect any non-<tr> sibling nodes immediately following an itinerary's last row
+   * (e.g. <input type="hidden" id="outarrive1">) so they move with the itinerary when sorted.
+   */
+  function collectTrailingHiddenNodes(lastRow) {
+    const trailing = [];
+    let sibling = lastRow ? lastRow.nextElementSibling : null;
+    while (sibling && sibling.tagName !== 'TR') {
+      trailing.push(sibling);
+      sibling = sibling.nextElementSibling;
+    }
+    return trailing;
+  }
+
   function scanDesktopTable(table) {
     const flightRows = Array.from(table.querySelectorAll('tr[id^="out"], tr[id^="in"]'));
     if (flightRows.length === 0) return [];
 
+    const colMap = getDesktopColumnMap(table);
+    desktopColumnMaps.set(table, colMap);
+
+    const tbody = flightRows[0].parentElement;
     const rawGroups = [];
     let currentGroup = [];
 
@@ -209,7 +348,25 @@
 
     if (currentGroup.length > 0) rawGroups.push(currentGroup);
 
-    return rawGroups.map((rows) => {
+    const depDateCol = colMap.departure ? colMap.departure.colIdx : 4;
+    const depTimeCol = depDateCol + 1;
+    const arrDateCol = colMap.arrival ? colMap.arrival.colIdx : 6;
+    const arrTimeCol = arrDateCol + 1;
+    const acCol = colMap.ac ? colMap.ac.colIdx : 8;
+    const totalAvailCol = colMap.totalAvail ? colMap.totalAvail.colIdx : null;
+
+    // Determine base month/year from first itinerary's departure date for year-rollover accuracy
+    const baseYear = new Date().getFullYear();
+    const firstRowCells = rawGroups[0] && rawGroups[0][0] ? rawGroups[0][0].querySelectorAll('td') : [];
+    const firstDm = firstRowCells.length > depDateCol ? parseDayMonth(firstRowCells[depDateCol].textContent) : null;
+    const baseMonth = firstDm ? firstDm.month : null;
+
+    return rawGroups.map((rows, idx) => {
+      if (rows[0].dataset.tnOrigIndex === undefined) {
+        rows[0].dataset.tnOrigIndex = String(idx);
+      }
+      const originalIndex = parseInt(rows[0].dataset.tnOrigIndex, 10);
+
       const hasCodeshare = rows.some(isDesktopCodeshare);
       const isSelectable = isDesktopSelectable(rows);
 
@@ -218,17 +375,222 @@
       const firstCells = rows[0].querySelectorAll('td');
       const lastCells = rows[rows.length - 1].querySelectorAll('td');
 
-      const depMinutes = firstCells.length > 5 ? parseTimeToMinutes(firstCells[5].textContent) : null;
-      const arrMinutes = lastCells.length > 7 ? parseTimeToMinutes(lastCells[7].textContent) : null;
+      const depMinutes = firstCells.length > depTimeCol ? parseTimeToMinutes(firstCells[depTimeCol].textContent) : null;
+      const arrMinutes = lastCells.length > arrTimeCol ? parseTimeToMinutes(lastCells[arrTimeCol].textContent) : null;
+
+      const departureTs =
+        firstCells.length > depTimeCol
+          ? parseDateTimeToTimestamp(firstCells[depDateCol].textContent, firstCells[depTimeCol].textContent, baseMonth, baseYear)
+          : null;
+      const arrivalTs =
+        lastCells.length > arrTimeCol
+          ? parseDateTimeToTimestamp(lastCells[arrDateCol].textContent, lastCells[arrTimeCol].textContent, baseMonth, baseYear)
+          : null;
+
+      const acValues = rows
+        .map((r) => {
+          const cells = r.querySelectorAll('td');
+          return cells.length > acCol ? (cells[acCol].textContent || '').trim() : '';
+        })
+        .filter(Boolean);
+      const acText = acValues.length > 0 ? acValues.join(' / ') : null;
+
+      const extractMinAcrossLegs = (colIdx, parser) => {
+        if (colIdx === null || colIdx === undefined) return null;
+        const vals = [];
+        for (const r of rows) {
+          const cells = r.querySelectorAll('td');
+          if (cells.length > colIdx) {
+            const v = parser(cells[colIdx].textContent);
+            if (v !== null) vals.push(v);
+          }
+        }
+        return vals.length > 0 ? Math.min(...vals) : null;
+      };
+
+      const sortValues = {
+        departure: departureTs,
+        arrival: arrivalTs,
+        ac: acText,
+        deltaOne: extractMinAcrossLegs(colMap.deltaOne ? colMap.deltaOne.colIdx : null, parseCabinLeftNumber),
+        firstClass: extractMinAcrossLegs(colMap.firstClass ? colMap.firstClass.colIdx : null, parseCabinLeftNumber),
+        premiumSelect: extractMinAcrossLegs(colMap.premiumSelect ? colMap.premiumSelect.colIdx : null, parseCabinLeftNumber),
+        comfortPlus: extractMinAcrossLegs(colMap.comfortPlus ? colMap.comfortPlus.colIdx : null, parseCabinLeftNumber),
+        mainCabin: extractMinAcrossLegs(colMap.mainCabin ? colMap.mainCabin.colIdx : null, parseCabinLeftNumber),
+        totalAvail:
+          totalAvailCol !== null
+            ? extractMinAcrossLegs(totalAvailCol, parseTotalAvailNumber)
+            : extractMinAcrossLegs(null, (t) => t) // fallback handled below if needed
+      };
+
+      // Fallback for totalAvail if thead wasn't matched
+      if (totalAvailCol === null) {
+        const vals = rows.map(getDesktopRowTotalAvail).filter((v) => v !== null);
+        sortValues.totalAvail = vals.length > 0 ? Math.min(...vals) : null;
+      }
 
       return {
+        table,
+        tbody,
         rows,
+        trailingNodes: collectTrailingHiddenNodes(rows[rows.length - 1]),
+        originalIndex,
+        sortValues,
         isPartnerCodeshare: hasCodeshare && !isSelectable,
         isAllNegativeAvail: isDesktopGroupAllNegativeAvail(rows),
         depMinutes,
         arrMinutes
       };
     });
+  }
+
+  /**
+   * Update visual arrow indicators and active classes on all sortable headers in a table.
+   */
+  function updateDesktopSortHeaderUI(table) {
+    const colMap = desktopColumnMaps.get(table);
+    if (!colMap) return;
+    const state = desktopSortStates.get(table) || { key: null, dir: null };
+
+    for (const col of Object.values(colMap)) {
+      const th = col.th;
+      const indicator = th.querySelector('.tn-sort-indicator');
+      if (!indicator) continue;
+
+      if (state.key === col.key && state.dir) {
+        th.classList.add('tn-sort-active');
+        indicator.textContent = state.dir === 'asc' ? '▲' : '▼';
+        th.setAttribute('aria-sort', state.dir === 'asc' ? 'ascending' : 'descending');
+      } else {
+        th.classList.remove('tn-sort-active');
+        indicator.textContent = '⇅';
+        th.setAttribute('aria-sort', 'none');
+      }
+    }
+  }
+
+  /**
+   * Attach clickable sort styling, indicators, and click handlers to desktop table headers.
+   */
+  function ensureDesktopSortHeaders(table) {
+    const colMap = desktopColumnMaps.get(table);
+    if (!colMap) return;
+
+    for (const col of Object.values(colMap)) {
+      const th = col.th;
+      th.classList.add('tn-sortable-th');
+
+      if (!th.querySelector('.tn-sort-indicator')) {
+        const indicator = document.createElement('span');
+        indicator.className = 'tn-sort-indicator';
+        indicator.textContent = '⇅';
+        indicator.setAttribute('aria-hidden', 'true');
+        th.appendChild(indicator);
+      }
+
+      if (!th.title) {
+        th.title = `Click to sort by ${col.label}`;
+      }
+
+      if (!th.dataset.tnSortBound) {
+        th.dataset.tnSortBound = '1';
+        th.addEventListener('click', () => {
+          const current = desktopSortStates.get(table) || { key: null, dir: null };
+          let nextState;
+          if (current.key !== col.key) {
+            nextState = { key: col.key, dir: 'asc' };
+          } else if (current.dir === 'asc') {
+            nextState = { key: col.key, dir: 'desc' };
+          } else {
+            nextState = { key: null, dir: null };
+          }
+          desktopSortStates.set(table, nextState);
+          applyDesktopSort(table);
+          updateDOM();
+        });
+      }
+    }
+
+    updateDesktopSortHeaderUI(table);
+  }
+
+  /**
+   * Compute the next sort state in the 3-click cycle: asc -> desc -> off.
+   */
+  function nextSortState(current, key) {
+    if (!current || current.key !== key) return { key, dir: 'asc' };
+    if (current.dir === 'asc') return { key, dir: 'desc' };
+    return { key: null, dir: null };
+  }
+
+  /**
+   * Sort itinerary groups according to `state`, keeping null values at the bottom
+   * and preserving `originalIndex` as a stable tie-breaker.
+   */
+  function sortGroupsByState(groups, state) {
+    return [...groups].sort((a, b) => {
+      if (!state || !state.key || !state.dir) {
+        return a.originalIndex - b.originalIndex;
+      }
+
+      const valA = a.sortValues[state.key];
+      const valB = b.sortValues[state.key];
+
+      if (valA === null && valB === null) return a.originalIndex - b.originalIndex;
+      if (valA === null) return 1;
+      if (valB === null) return -1;
+
+      let cmp = 0;
+      if (typeof valA === 'string' && typeof valB === 'string') {
+        cmp = valA.localeCompare(valB, undefined, { numeric: false, sensitivity: 'base' });
+      } else {
+        cmp = valA < valB ? -1 : valA > valB ? 1 : 0;
+      }
+
+      if (cmp === 0) return a.originalIndex - b.originalIndex;
+      return state.dir === 'asc' ? cmp : -cmp;
+    });
+  }
+
+  /**
+   * Sort desktopGroups belonging to `table` according to its current sort state
+   * and reorder the DOM rows in `tbody` (preserving trailing hidden inputs).
+   */
+  function applyDesktopSort(table) {
+    const state = desktopSortStates.get(table) || { key: null, dir: null };
+    const tableGroups = desktopGroups.filter((g) => g.table === table);
+    if (tableGroups.length === 0) return;
+
+    const tbody = tableGroups[0].tbody;
+    if (!tbody) return;
+
+    const sorted = sortGroupsByState(tableGroups, state);
+
+    // Replace the slice of desktopGroups for this table in sorted order
+    let sIdx = 0;
+    for (let i = 0; i < desktopGroups.length; i++) {
+      if (desktopGroups[i].table === table) {
+        desktopGroups[i] = sorted[sIdx++];
+      }
+    }
+
+    // Reorder DOM nodes without triggering the MutationObserver rescan loop
+    const frag = document.createDocumentFragment();
+    for (const group of sorted) {
+      for (const row of group.rows) {
+        frag.appendChild(row);
+      }
+      for (const node of group.trailingNodes) {
+        frag.appendChild(node);
+      }
+    }
+    tbody.appendChild(frag);
+
+    if (observerInstance) {
+      observerInstance.takeRecords();
+    }
+
+    updateDesktopSortHeaderUI(table);
   }
 
   // ── Mobile detection helpers ──────────────────────────────────────────────
@@ -297,10 +659,54 @@
     return avails.every((n) => n < 0);
   }
 
+  /**
+   * Extract departure timestamp, arrival timestamp, and lowest non-'/' Avail number for a mobile row.
+   */
+  function getMobileRowSortValues(row, baseMonth, baseYear) {
+    const cells = row.querySelectorAll('td');
+    let departure = null;
+    let arrival = null;
+
+    const infoText = (cells[1] ? cells[1].textContent : '') || (cells[2] ? cells[2].textContent : '') || '';
+    const dtMatches = Array.from(infoText.matchAll(/(\d{1,2}\s*[A-Za-z]{3})\s+(\d{1,2}:\d{2}\s*(?:AM|PM))/gi));
+    if (dtMatches.length > 0) {
+      departure = parseDateTimeToTimestamp(dtMatches[0][1], dtMatches[0][2], baseMonth, baseYear);
+      const last = dtMatches[dtMatches.length - 1];
+      arrival = parseDateTimeToTimestamp(last[1], last[2], baseMonth, baseYear);
+    } else {
+      const times = getMobileRowTimes(row);
+      departure = times.depMinutes;
+      arrival = times.arrMinutes;
+    }
+
+    // Avail / Auth column: find the lowest integer line that does not contain '/'
+    let avail = null;
+    const valCell = cells.length >= 5 ? cells[4] : null;
+    if (valCell) {
+      const lines = valCell.innerHTML.split(/<br\s*\/?>/i);
+      const nums = [];
+      for (const rawLine of lines) {
+        const clean = rawLine.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').trim();
+        if (!clean || clean.includes('/')) continue;
+        if (/^-?\d+$/.test(clean)) {
+          nums.push(parseInt(clean, 10));
+        }
+      }
+      if (nums.length > 0) {
+        avail = Math.min(...nums);
+      }
+    }
+
+    return { departure, arrival, avail };
+  }
+
   function scanMobileTable(table) {
     const rows = Array.from(table.querySelectorAll('tbody tr'));
     const groups = [];
+    const baseYear = new Date().getFullYear();
+    let baseMonth = null;
 
+    let idx = 0;
     for (const row of rows) {
       if (row.querySelector('th') || row.querySelector('td.empty')) continue;
 
@@ -311,13 +717,34 @@
         Boolean(row.querySelector('.ui-icon-o, .ui-icon-forbidden'));
 
       if (isMobileFlight) {
+        if (baseMonth === null) {
+          const cells = row.querySelectorAll('td');
+          const infoText = (cells[1] ? cells[1].textContent : '') || (cells[2] ? cells[2].textContent : '') || '';
+          const firstDate = infoText.match(/(\d{1,2}\s*[A-Za-z]{3})/);
+          if (firstDate) {
+            const dm = parseDayMonth(firstDate[1]);
+            if (dm) baseMonth = dm.month;
+          }
+        }
+
+        if (row.dataset.tnOrigIndex === undefined) {
+          row.dataset.tnOrigIndex = String(idx);
+        }
+        const originalIndex = parseInt(row.dataset.tnOrigIndex, 10);
+        idx++;
+
         const isCodeshare = isMobileCodeshare(row);
         const isSelectable = isMobileSelectable(row);
         const times = getMobileRowTimes(row);
         const isAllNegativeAvail = isMobileRowAllNegativeAvail(row);
+        const sortValues = getMobileRowSortValues(row, baseMonth, baseYear);
 
         groups.push({
+          table,
+          tbody: row.parentElement,
           rows: [row],
+          originalIndex,
+          sortValues,
           isPartnerCodeshare: isCodeshare && !isSelectable,
           isAllNegativeAvail,
           depMinutes: times.depMinutes,
@@ -327,6 +754,121 @@
     }
 
     return groups;
+  }
+
+  /**
+   * Update visual arrow indicators and active states on mobile table sort controls.
+   */
+  function updateMobileSortHeaderUI(table) {
+    const state = mobileSortStates.get(table) || { key: null, dir: null };
+    const btns = table.querySelectorAll('thead .tn-mobile-sort-btn');
+
+    for (const btn of btns) {
+      const key = btn.getAttribute('data-sort-key');
+      const indicator = btn.querySelector('.tn-sort-indicator');
+      if (!indicator) continue;
+
+      if (state.key === key && state.dir) {
+        btn.classList.add('tn-sort-active');
+        indicator.textContent = state.dir === 'asc' ? '▲' : '▼';
+      } else {
+        btn.classList.remove('tn-sort-active');
+        indicator.textContent = '⇅';
+      }
+    }
+  }
+
+  /**
+   * Replace "Flt Dpt-Arv" with individually clickable "Dep" / "Arv" controls
+   * and make "Avail / Auth" clickable on mobile flight tables.
+   */
+  function ensureMobileSortHeaders(table) {
+    const ths = Array.from(table.querySelectorAll('thead th'));
+
+    const bindSortBtn = (btn, key) => {
+      if (btn.dataset.tnSortBound) return;
+      btn.dataset.tnSortBound = '1';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const current = mobileSortStates.get(table) || { key: null, dir: null };
+        mobileSortStates.set(table, nextSortState(current, key));
+        applyMobileSort(table);
+        updateDOM();
+      });
+    };
+
+    const createSortBtn = (label, key, title) => {
+      const btn = document.createElement('span');
+      btn.className = 'tn-mobile-sort-btn';
+      btn.setAttribute('data-sort-key', key);
+      btn.title = title;
+      btn.appendChild(document.createTextNode(label));
+      const ind = document.createElement('span');
+      ind.className = 'tn-sort-indicator';
+      ind.textContent = '⇅';
+      ind.setAttribute('aria-hidden', 'true');
+      btn.appendChild(ind);
+      bindSortBtn(btn, key);
+      return btn;
+    };
+
+    for (const th of ths) {
+      const text = th.textContent.replace(/\s+/g, ' ').trim();
+
+      if (/^flt\s+(?:dpt|dep)\s*-\s*arv$/i.test(text) && !th.dataset.tnMobileDepArv) {
+        th.dataset.tnMobileDepArv = '1';
+        th.textContent = '';
+        th.appendChild(createSortBtn('Dep', 'departure', 'Tap to sort by Departure'));
+        const sep = document.createElement('span');
+        sep.className = 'tn-mobile-sort-sep';
+        sep.textContent = ' - ';
+        th.appendChild(sep);
+        th.appendChild(createSortBtn('Arv', 'arrival', 'Tap to sort by Arrival'));
+      } else if (/^avail\s*\/\s*auth$/i.test(text) && !th.dataset.tnMobileAvail) {
+        th.dataset.tnMobileAvail = '1';
+        th.textContent = '';
+        th.appendChild(createSortBtn('Avail / Auth', 'avail', 'Tap to sort by lowest Total Avail'));
+      }
+    }
+
+    updateMobileSortHeaderUI(table);
+  }
+
+  /**
+   * Sort mobileGroups belonging to `table` according to its current sort state
+   * and reorder the DOM rows in `tbody`.
+   */
+  function applyMobileSort(table) {
+    const state = mobileSortStates.get(table) || { key: null, dir: null };
+    const tableGroups = mobileGroups.filter((g) => g.table === table);
+    if (tableGroups.length === 0) return;
+
+    const tbody = tableGroups[0].tbody;
+    if (!tbody) return;
+
+    const sorted = sortGroupsByState(tableGroups, state);
+
+    let sIdx = 0;
+    for (let i = 0; i < mobileGroups.length; i++) {
+      if (mobileGroups[i].table === table) {
+        mobileGroups[i] = sorted[sIdx++];
+      }
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const group of sorted) {
+      for (const row of group.rows) {
+        frag.appendChild(row);
+      }
+    }
+    tbody.appendChild(frag);
+
+    if (observerInstance) {
+      observerInstance.takeRecords();
+    }
+
+    updateMobileSortHeaderUI(table);
   }
 
   // ── Desktop & Mobile Filter Bar UI ────────────────────────────────────────
@@ -886,6 +1428,12 @@
         for (const item of itineraries) {
           mobileGroups.push(item);
         }
+
+        ensureMobileSortHeaders(table);
+        const sortState = mobileSortStates.get(table);
+        if (sortState && sortState.dir) {
+          applyMobileSort(table);
+        }
       }
     }
 
@@ -922,6 +1470,12 @@
         const itineraries = scanDesktopTable(table);
         for (const item of itineraries) {
           desktopGroups.push(item);
+        }
+
+        ensureDesktopSortHeaders(table);
+        const sortState = desktopSortStates.get(table);
+        if (sortState && sortState.dir) {
+          applyDesktopSort(table);
         }
       }
     }
@@ -1565,6 +2119,7 @@
       if (shouldScan) scheduleScan();
     });
 
+    observerInstance = observer;
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
