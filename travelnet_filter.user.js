@@ -1755,14 +1755,16 @@
       toInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    const pageJQ = (typeof window.wrappedJSObject !== 'undefined' && window.wrappedJSObject.$) || window.$;
+
     const oneWayRadio = scope.querySelector('input[name="tripWay"][value="oneWay"]');
     if (oneWayRadio && oneWayRadio.type === 'radio') {
       oneWayRadio.checked = true;
       oneWayRadio.click();
       oneWayRadio.dispatchEvent(new Event('change', { bubbles: true }));
       try {
-        if (typeof window.wrappedJSObject !== 'undefined' && window.wrappedJSObject.$) {
-          window.wrappedJSObject.$(oneWayRadio).prop('checked', true).checkboxradio('refresh');
+        if (pageJQ) {
+          pageJQ(oneWayRadio).prop('checked', true).checkboxradio('refresh');
         }
       } catch (e) {}
     }
@@ -1771,12 +1773,8 @@
       leaveDateInput.value = dateStr;
       if (isMobile) {
         try {
-          if (
-            typeof window.wrappedJSObject !== 'undefined' &&
-            window.wrappedJSObject.$ &&
-            leaveDateInput.classList.contains('hasDatepicker')
-          ) {
-            window.wrappedJSObject.$(leaveDateInput).datepicker('setDate', dateStr);
+          if (pageJQ && leaveDateInput.classList.contains('hasDatepicker')) {
+            pageJQ(leaveDateInput).datepicker('setDate', dateStr);
           }
         } catch (e) {}
       } else {
