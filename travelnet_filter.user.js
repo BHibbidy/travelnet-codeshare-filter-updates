@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TravelNet Flight & Codeshare Filter
 // @namespace    https://github.com/BHibbidy/travelnet-codeshare-filter-updates
-// @version      1.9
+// @version      1.10
 // @description  Filter partner codeshares, negative availability, and departure/arrival times on TravelNet.
 // @author       Brian Hibberd
 // @match        *://oldtravel.delta.com/*
